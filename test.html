@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TestCloud - Live Testing</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body.dark {
+            background: #0f172a;
+        }
+        
+        body.dark .bg-white {
+            background: #1e293b !important;
+            color: #f1f5f9 !important;
+        }
+        
+        body.dark .text-gray-900,
+        body.dark .text-gray-800,
+        body.dark .text-gray-700 {
+            color: #f1f5f9 !important;
+        }
+        
+        body.dark .text-gray-600 {
+            color: #cbd5e1 !important;
+        }
+        
+        body.dark .border-gray-200,
+        body.dark .border-gray-300 {
+            border-color: #334155 !important;
+        }
+        
+        body.dark select,
+        body.dark input {
+            background: #334155 !important;
+            color: #f1f5f9 !important;
+            border-color: #475569 !important;
+        }
+        
+        body.dark .bg-gray-50 {
+            background: #1e293b !important;
+        }
+        
+        .device-frame {
+            background: #fff;
+            box-shadow: 
+                0 0 0 1px rgba(0,0,0,0.1),
+                0 10px 40px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+            transition: none; /* Remove transition for instant resize */
+            transform-origin: center center;
+            display: block;
+            flex-shrink: 0;
+        }
+        
+        .desktop-frame {
+            border: 2px solid #e5e7eb;
+            border-radius: 6px;
+        }
+        
+        .laptop-frame {
+            border: 3px solid #d1d5db;
+            border-radius: 8px;
+            border-bottom-width: 20px;
+            border-bottom-color: #9ca3af;
+        }
+        
+        .tablet-frame {
+            border: 12px solid #374151;
+            border-radius: 12px;
+        }
+        
+        .mobile-frame {
+            border: 10px solid #1f2937;
+            border-radius: 32px;
+            box-shadow: 
+                0 0 0 2px #4b5563,
+                0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        .mobile-frame::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 6px;
+            background: #374151;
+            border-radius: 3px;
+            z-index: 10;
+        }
+        
+        .mobile-frame::after {
+            content: '';
+            position: absolute;
+            top: 8px;
+            right: 50px;
+            width: 12px;
+            height: 12px;
+            background: #1f2937;
+            border: 2px solid #4b5563;
+            border-radius: 50%;
+            z-index: 10;
+        }
+        
+        .preview-container {
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            min-height: calc(100vh - 280px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            position: relative;
+            padding: 0;
+            margin: 0;
+            overflow: auto;
+        }
+
+        body.dark .preview-container {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        }
+        
+        .preview-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 20px;
+            gap: 20px;
+        }
+        
+        .preview-controls {
+            background: white;
+            border-radius: 6px;
+            padding: 12px 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: auto;
+            max-width: 100%;
+        }
+
+        body.dark .preview-controls {
+            background: #1e293b;
+            border: 1px solid #334155;
+        }
+
+        .device-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            position: relative;
+        }
+        
+        .loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+        
+        .loading-overlay.active {
+            display: flex;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+        
+        iframe {
+            border: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            display: block;
+        }
+        
+        .config-card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        body.dark .config-card {
+            background: #1e293b;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        
+        select, input {
+            border-radius: 6px !important;
+        }
+        
+        .btn {
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .status-bar {
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 12px 16px;
+            font-size: 13px;
+            color: #6b7280;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        body.dark .status-bar {
+            background: #0f172a;
+            color: #94a3b8;
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .zoom-indicator {
+            font-size: 12px;
+            color: #6b7280;
+            font-weight: 600;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        body.dark .zoom-indicator {
+            color: #94a3b8;
+        }
+
+        .control-btn {
+            padding: 6px 12px;
+            background: #f3f4f6;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .control-btn:hover {
+            background: #e5e7eb;
+        }
+
+        body.dark .control-btn {
+            background: #334155;
+            border-color: #475569;
+            color: #f1f5f9;
+        }
+
+        body.dark .control-btn:hover {
+            background: #475569;
+        }
+
+        .control-btn.active {
+            background: #4f46e5;
+            color: white;
+            border-color: #4f46e5;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Sidebar -->
+    <aside class="fixed left-0 top-0 h-full w-64 bg-gradient-to-b from-indigo-600 to-purple-700 text-white shadow-xl z-50">
+        <div class="p-6 border-b border-indigo-500">
+            <div class="flex items-center space-x-3">
+                <i class="fas fa-cloud text-3xl"></i>
+                <h2 class="text-2xl font-bold">TestCloud</h2>
+            </div>
+        </div>
+
+        <nav class="p-4 space-y-1">
+            <a href="dashboard.html" class="flex items-center space-x-3 p-3 rounded-md hover:bg-indigo-500 transition">
+                <i class="fas fa-th-large"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="test.html" class="flex items-center space-x-3 p-3 rounded-md bg-indigo-500">
+                <i class="fas fa-play-circle"></i>
+                <span>Start New Test</span>
+            </a>
+            <a href="history.html" class="flex items-center space-x-3 p-3 rounded-md hover:bg-indigo-500 transition">
+                <i class="fas fa-history"></i>
+                <span>Test History</span>
+            </a>
+            <a href="settings.html" class="flex items-center space-x-3 p-3 rounded-md hover:bg-indigo-500 transition">
+                <i class="fas fa-cog"></i>
+                <span>Settings</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="ml-64">
+        <!-- Header -->
+        <div class="bg-white border-b border-gray-200 px-8 py-4">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">Live Browser Testing</h1>
+                    <p class="text-sm text-gray-600 mt-1">Test your website across different browsers and devices</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleTheme()" class="btn px-4 py-2 bg-gray-800 text-white hover:bg-gray-700">
+                        <i class="fas fa-moon" id="themeIcon"></i>
+                    </button>
+                    <button onclick="captureScreenshot()" class="btn px-4 py-2 bg-indigo-600 text-white hover:bg-indigo-700">
+                        <i class="fas fa-camera mr-2"></i>Screenshot
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Configuration Panel -->
+        <div class="p-8 pb-4">
+            <div class="config-card p-6 mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-4">
+                    <!-- OS Selection -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Operating System
+                        </label>
+                        <select id="osSelect" onchange="updateBrowsers()" class="w-full px-3 py-2 border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                            <option value="Windows">Windows</option>
+                            <option value="macOS">macOS</option>
+                            <option value="Android">Android</option>
+                            <option value="iOS">iOS</option>
+                        </select>
+                    </div>
+
+                    <!-- Browser Selection -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Browser
+                        </label>
+                        <select id="browserSelect" onchange="updateResolutions()" class="w-full px-3 py-2 border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        </select>
+                    </div>
+
+                    <!-- Version Selection -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Version
+                        </label>
+                        <select id="versionSelect" class="w-full px-3 py-2 border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        </select>
+                    </div>
+
+                    <!-- Resolution/Device Selection -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <span id="resolutionLabel">Resolution</span>
+                        </label>
+                        <select id="resolutionSelect" onchange="applyConfiguration()" class="w-full px-3 py-2 border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        </select>
+                    </div>
+
+                    <!-- Orientation (for mobile) -->
+                    <div id="orientationDiv" class="hidden">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Orientation
+                        </label>
+                        <select id="orientationSelect" onchange="applyConfiguration()" class="w-full px-3 py-2 border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                            <option value="portrait">Portrait</option>
+                            <option value="landscape">Landscape</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- URL Input -->
+                <div class="flex gap-3">
+                    <div class="flex-1">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Website URL
+                        </label>
+                        <input 
+                            type="url" 
+                            id="urlInput" 
+                            placeholder="https://example.com"
+                            value="https://www.google.com"
+                            class="w-full px-4 py-2 border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        >
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="startTest()" class="btn px-8 py-2 bg-green-600 text-white hover:bg-green-700 font-semibold">
+                            <i class="fas fa-play mr-2"></i>Start Test
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Status Bar -->
+                <div class="status-bar mt-4">
+                    <div class="status-item">
+                        <div class="dot" id="statusDot"></div>
+                        <span id="statusText">Ready to test</span>
+                    </div>
+                    <div class="status-item">
+                        <i class="fas fa-desktop text-gray-400"></i>
+                        <span id="currentConfig">No configuration selected</span>
+                    </div>
+                    <div class="status-item ml-auto">
+                        <i class="fas fa-clock text-gray-400"></i>
+                        <span id="testDuration">00:00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Preview Area -->
+        <div class="px-8 pb-8">
+            <div class="config-card overflow-hidden">
+                <div class="preview-container" id="previewContainer">
+                    <!-- Loading Overlay -->
+                    <div id="loadingOverlay" class="loading-overlay">
+                        <div class="text-center">
+                            <i class="fas fa-spinner spinner text-5xl text-white mb-4"></i>
+                            <p class="text-white text-lg">Initializing test environment...</p>
+                            <p class="text-gray-400 text-sm mt-2">Please wait</p>
+                        </div>
+                    </div>
+
+                    <!-- Preview Wrapper -->
+                    <div class="preview-wrapper">
+                        <!-- Preview Controls (Top) -->
+                        <div class="preview-controls">
+                            <button onclick="zoomOut()" class="control-btn">
+                                <i class="fas fa-search-minus"></i>
+                            </button>
+                            <div class="zoom-indicator" id="zoomIndicator">100%</div>
+                            <button onclick="zoomIn()" class="control-btn">
+                                <i class="fas fa-search-plus"></i>
+                            </button>
+                            <div style="width: 1px; height: 20px; background: #d1d5db;"></div>
+                            <button onclick="resetZoom()" class="control-btn">
+                                <i class="fas fa-compress-arrows-alt mr-1"></i> Fit Screen
+                            </button>
+                            <button onclick="actualSize()" class="control-btn">
+                                <i class="fas fa-expand-arrows-alt mr-1"></i> Actual Size
+                            </button>
+                            <button onclick="rotateDevice()" class="control-btn">
+                                <i class="fas fa-sync-alt mr-1"></i> Rotate
+                            </button>
+                            <div style="width: 1px; height: 20px; background: #d1d5db;"></div>
+                            <button onclick="refreshPreview()" class="control-btn">
+                                <i class="fas fa-redo mr-1"></i> Refresh
+                            </button>
+                            <div class="ml-auto flex gap-2">
+                                <button onclick="markTestResult('Passed')" class="btn px-3 py-1 bg-green-600 text-white text-sm hover:bg-green-700">
+                                    <i class="fas fa-check mr-1"></i>Pass
+                                </button>
+                                <button onclick="markTestResult('Failed')" class="btn px-3 py-1 bg-red-600 text-white text-sm hover:bg-red-700">
+                                    <i class="fas fa-times mr-1"></i>Fail
+                                </button>
+                                <button onclick="stopTest()" class="btn px-3 py-1 bg-gray-700 text-white text-sm hover:bg-gray-800">
+                                    <i class="fas fa-stop mr-1"></i>Stop
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Device Container (Centered) -->
+                        <div class="device-container">
+                            <div id="deviceFrame" class="device-frame desktop-frame">
+                                <iframe 
+                                    id="testFrame" 
+                                    src="about:blank"
+                                    sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-popups-to-escape-sandbox"
+                                ></iframe>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screenshot Notification -->
+        <div id="screenshotNotification" class="hidden fixed bottom-8 right-8 bg-green-600 text-white px-6 py-4 rounded-lg shadow-xl">
+            <i class="fas fa-check-circle mr-2"></i>
+            <span id="notificationText">Screenshot captured successfully!</span>
+        </div>
+    </main>
+
+    <script src="js/test.js"></script>
+</body>
+</html>
